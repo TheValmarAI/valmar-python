@@ -32,7 +32,7 @@ Documentation = "https://docs.getvalmar.com"
 Source = "https://github.com/TheValmarAI/valmar-python"
 
 [project.optional-dependencies]
-ai = ["pydantic-ai>=1.106.0,<2"]
+ai = ["pydantic-ai>=2.22.0,<3"]
 
 [tool.uv]
 constraint-dependencies = [
