@@ -10,6 +10,8 @@ License: Apache-2.0
 
 ## Installation
 
+The SDK requires Python 3.11 or later.
+
 ```bash
 uv add valmar
 ```
