@@ -426,6 +426,10 @@ class ValmarTest(unittest.TestCase):
                 "reason": "Manual assignment.",
             },
         )
+        client.context_requests.assign(
+            KNOWLEDGE_REQUEST_ID, member_id=MEMBER_ID, override_filter=True
+        )
+        self.assertIs(seen_body["override_filter"], True)
         self.assertEqual(assignment.member_id, UUID(MEMBER_ID))
         self.assertEqual(assignment.status, "pending")
 

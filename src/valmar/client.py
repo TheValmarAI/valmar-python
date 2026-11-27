@@ -176,10 +176,12 @@ class ContextRequestsResource(_Resource):
         *,
         member_id: UUID | str,
         reason: str | None = None,
+        override_filter: bool = False,
     ) -> ContextRequestAssignment:
         payload = {
             "member_id": str(member_id),
             "reason": reason,
+            **({"override_filter": True} if override_filter else {}),
         }
         response = self._http.post(
             f"/api/context/requests/{context_request_id}/assignments",
