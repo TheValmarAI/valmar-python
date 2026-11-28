@@ -19,6 +19,8 @@ from valmar.models import (
     ContextTrace,
     CreateContextRequestInput,
     CreatePersonInput,
+    FileContextListResult,
+    FileContextResource,
     ImportPeopleInput,
     ImportPeopleResult,
     KnowledgeGapsArtifact,
@@ -87,14 +89,25 @@ class ContextResourceClient(_Resource):
     def read(
         self,
         reference: ContextReference | str,
-    ) -> ContextResource | StructuredContextResource:
+    ) -> ContextResource | StructuredContextResource | FileContextResource:
         module, resource_id = self._reference_parts(reference)
         response = self._http.get(f"/api/context/resources/{module}/{resource_id}")
         response.raise_for_status()
         payload = response.json()
         if module == "structured":
             return StructuredContextResource.model_validate(payload)
+        if module == "files":
+            return FileContextResource.model_validate(payload)
         return ContextResource.model_validate(payload)
+
+    def list_files(self, *, cursor: str | None = None, limit: int = 50) -> FileContextListResult:
+        """List a page of saved files and their request metadata."""
+        params = {"project_id": str(self._require_project_id()), "limit": str(limit)}
+        if cursor is not None:
+            params["cursor"] = cursor
+        response = self._http.get("/api/context/files", params=params)
+        response.raise_for_status()
+        return FileContextListResult.model_validate(response.json())
 
     def trace(self, reference: ContextReference | str) -> ContextTrace:
         module, resource_id = self._reference_parts(reference)
@@ -271,7 +284,7 @@ class Valmar:
             headers={
                 "Authorization": f"Bearer {self.api_key}",
                 "Content-Type": "application/json",
-                "User-Agent": "valmar-sdk-python/1.0.0",
+                "User-Agent": "valmar-sdk-python/1.1.0",
             },
             timeout=timeout,
         )

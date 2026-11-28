@@ -6,7 +6,7 @@ from uuid import UUID
 
 import httpx
 
-from valmar import CreatePersonInput, Valmar
+from valmar import CreatePersonInput, FileContextResource, Valmar
 
 ORGANIZATION_ID = "11111111-1111-4111-8111-111111111111"
 PROJECT_ID = "22222222-2222-4222-8222-222222222222"
@@ -67,6 +67,7 @@ class ValmarTest(unittest.TestCase):
 
         trace = build_client(httpx.MockTransport(handler)).context.trace(reference_uri)
         self.assertEqual(trace.reference.resource_id, UUID(KNOWLEDGE_ITEM_ID))
+        self.assertEqual(trace.resource.hidden_metadata, {})
 
     def test_read_context_uses_reference_uri(self) -> None:
         reference_uri = f"valmar://context/{PROJECT_ID}/unstructured/{KNOWLEDGE_ITEM_ID}"
@@ -100,6 +101,52 @@ class ValmarTest(unittest.TestCase):
         self.assertEqual(resource.reference.resource_id, UUID(KNOWLEDGE_ITEM_ID))
         self.assertEqual(resource.content_md, "Use the release checklist.")
         self.assertEqual(resource.hidden_metadata, {"external_case_id": "CASE-1234"})
+
+    def test_lists_reads_and_traces_files_with_hidden_metadata(self) -> None:
+        uri = f"valmar://context/{PROJECT_ID}/files/{KNOWLEDGE_ITEM_ID}"
+        metadata = {"External_Case_ID": " CASE-1234 "}
+        file = {
+            "reference": {
+                "project_id": PROJECT_ID,
+                "module": "files",
+                "resource_id": KNOWLEDGE_ITEM_ID,
+                "uri": uri,
+            },
+            "title": "Runbook",
+            "kind": "file",
+            "original_filename": "runbook.pdf",
+            "content_type": "application/pdf",
+            "status": "ready",
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+        }
+        linked_file = {**file, "hidden_metadata": metadata}
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            if request.url.path == "/api/context/files":
+                self.assertEqual(request.url.params["project_id"], PROJECT_ID)
+                self.assertEqual(request.url.params["limit"], "2")
+                self.assertEqual(request.url.params["cursor"], KNOWLEDGE_REQUEST_ID)
+                return httpx.Response(
+                    200, json={"items": [linked_file, file], "next_cursor": KNOWLEDGE_ITEM_ID}
+                )
+            if request.url.path.endswith("/trace"):
+                return httpx.Response(
+                    200, json={"reference": file["reference"], "resource": linked_file}
+                )
+            self.assertEqual(request.url.path, f"/api/context/resources/files/{KNOWLEDGE_ITEM_ID}")
+            return httpx.Response(200, json=linked_file)
+
+        context = build_client(httpx.MockTransport(handler)).context
+        page = context.list_files(cursor=KNOWLEDGE_REQUEST_ID, limit=2)
+        self.assertEqual(page.next_cursor, KNOWLEDGE_ITEM_ID)
+        self.assertEqual([item.hidden_metadata for item in page.items], [metadata, {}])
+        resource = context.read(page.items[0].reference)
+        self.assertIsInstance(resource, FileContextResource)
+        self.assertEqual(resource.hidden_metadata, metadata)
+        traced_resource = context.trace(uri).resource
+        self.assertIsInstance(traced_resource, FileContextResource)
+        self.assertEqual(traced_resource.hidden_metadata, metadata)
 
     def test_knowledge_gaps_workflow_uses_project_scoped_paths(self) -> None:
         seen: list[tuple[str, str, object | None]] = []

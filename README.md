@@ -41,7 +41,7 @@ results = client.context.search("deployment process")
 for hit in results.hits:
     resource = client.context.read(hit.reference)
     print(f"{hit.title} ({hit.score})")
-    print(resource.content_md)
+    print(resource.hidden_metadata)
 
     trace = client.context.trace(hit.reference)
     print(trace.source_thread_ids)
@@ -67,9 +67,19 @@ if request.status == "completed":
     print(request.hidden_metadata["external_case_id"])
 ```
 
-`hidden_metadata` is an immutable string-to-string map copied to every
-unstructured context snippet saved from the request. It is returned by the API
-and SDK for client-side matching, but is not exposed through MCP or to Valmar AI agents.
+`hidden_metadata` is a string-to-string map set once at request creation.
+It is available on linked unstructured items, structured rows, and files.
+Search matches context content and includes the map on each hit.
+
+To browse files and read their request metadata:
+
+```python
+page = client.context.list_files(limit=20)
+for file in page.items:
+    resource = client.context.read(file.reference)
+    print(resource.hidden_metadata)
+# Pass page.next_cursor as cursor to fetch the next page when present.
+```
 
 ## List and import people
 

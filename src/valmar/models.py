@@ -128,8 +128,35 @@ class StructuredContextResource(ValmarModel):
     source_member_ids: list[UUID] = Field(default_factory=list)
     source_thread_id: UUID | None = None
     source_context_request_id: UUID | None = None
+    hidden_metadata: dict[str, str] = Field(default_factory=dict)
     created_at: datetime
     updated_at: datetime
+
+
+class FileContextResource(ValmarModel):
+    """A saved project's file details and request metadata."""
+
+    reference: ContextReference
+    title: str
+    kind: Literal["file"]
+    original_filename: str
+    description: str | None = None
+    content_type: str
+    size_bytes: int | None = None
+    sha256: str | None = None
+    status: Literal["pending", "ready", "failed", "deleting", "deleted"]
+    uploaded_by_member_id: UUID | None = None
+    source_thread_id: UUID | None = None
+    source_context_request_id: UUID | None = None
+    download_path: str | None = None
+    hidden_metadata: dict[str, str] = Field(default_factory=dict)
+    created_at: datetime
+    updated_at: datetime
+
+
+class FileContextListResult(ValmarModel):
+    items: list[FileContextResource] = Field(default_factory=list)
+    next_cursor: str | None = None
 
 
 class ContextSearchHit(ValmarModel):
@@ -185,7 +212,7 @@ class ContextTraceEvent(ValmarModel):
 
 class ContextTrace(ValmarModel):
     reference: ContextReference
-    resource: ContextResource | StructuredContextResource
+    resource: ContextResource | StructuredContextResource | FileContextResource
     source_thread_ids: list[UUID] = Field(default_factory=list)
     conversations: dict[UUID, ContextTraceConversation] = Field(default_factory=dict)
     history: list[ContextTraceEvent] = Field(default_factory=list)

@@ -24,6 +24,8 @@ from valmar.models import (
     ContextTraceMessage,
     CreateContextRequestInput,
     CreatePersonInput,
+    FileContextListResult,
+    FileContextResource,
     ImportPeopleInput,
     ImportPeopleResult,
     ImportPersonResult,
@@ -69,6 +71,8 @@ __all__ = [
     "ContextTraceMessage",
     "CreateContextRequestInput",
     "CreatePersonInput",
+    "FileContextListResult",
+    "FileContextResource",
     "ImportPeopleInput",
     "ImportPeopleResult",
     "ImportPersonResult",
@@ -90,4 +94,4 @@ __all__ = [
     "SearchContextInput",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
